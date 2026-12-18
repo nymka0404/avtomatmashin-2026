@@ -8,9 +8,16 @@ if (
   FIREBASE_CONFIG.apiKey &&
   FIREBASE_CONFIG.apiKey !== 'YOUR_API_KEY'
 ) {
-  firebase.initializeApp(FIREBASE_CONFIG);
-  db = firebase.firestore();
-  useCloud = true;
+  try {
+    if (!firebase.apps.length) {
+      firebase.initializeApp(FIREBASE_CONFIG);
+    }
+    db = firebase.firestore();
+    useCloud = true;
+  } catch (err) {
+    console.warn('Firebase эхлүүлэхэд алдаа гарлаа, local горимд шилжлээ:', err);
+    useCloud = false;
+  }
 }
 
 // === 2. ТӨЛӨВ БА ӨГӨГДӨЛ ===
@@ -69,49 +76,73 @@ async function seedDefaultCloudDataIfEmpty() {
       await db.collection('settings').doc('payment').set(DEFAULT_PAYMENT);
     }
   } catch (err) {
-    console.error('Firebase анхны өгөгдөл оруулахад алдаа гарлаа:', err);
+    console.warn('Firebase анхны өгөгдөл шалгахад алдаа гарлаа (Rules шалгана уу):', err);
   }
 }
 
 function subscribeCloudCollections() {
-  db.collection('products').onSnapshot(snap => {
-    products = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    renderProducts();
-    renderAdminProducts();
-  });
+  db.collection('products').onSnapshot(
+    snap => {
+      if (!snap.empty) {
+        products = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        saveLocalFallback();
+      }
+      renderProducts();
+      renderAdminProducts();
+    },
+    err => console.warn('Products sync алдаа:', err)
+  );
 
-  db.collection('orders').orderBy('createdAt', 'desc').onSnapshot(snap => {
-    orders = snap.docs.map(d => ({ docId: d.id, ...d.data() }));
-    renderUserOrders();
-    renderAdminOrders();
-  });
+  db.collection('orders').orderBy('createdAt', 'desc').onSnapshot(
+    snap => {
+      orders = snap.docs.map(d => ({ docId: d.id, ...d.data() }));
+      saveLocalFallback();
+      renderUserOrders();
+      renderAdminOrders();
+    },
+    err => console.warn('Orders sync алдаа:', err)
+  );
 
-  db.collection('settings').doc('payment').onSnapshot(doc => {
-    if (doc.exists) {
-      paymentSettings = { ...DEFAULT_PAYMENT, ...doc.data() };
-      loadPaymentSettingsToForm();
-    }
-  });
+  db.collection('settings').doc('payment').onSnapshot(
+    doc => {
+      if (doc.exists) {
+        paymentSettings = { ...DEFAULT_PAYMENT, ...doc.data() };
+        saveLocalFallback();
+        loadPaymentSettingsToForm();
+      }
+    },
+    err => console.warn('Settings sync алдаа:', err)
+  );
 }
 
 // === 3. ДАВХАР ДЭЛГҮҮР (2 САЛБАР) СОЛИХ ===
 function switchStore(storeKey) {
   currentStore = storeKey;
   const cfg = STORE_CONFIG[storeKey];
+  if (!cfg) return;
 
-  document.getElementById('btn-store-1').classList.toggle('active', storeKey === 'cars');
-  document.getElementById('btn-store-2').classList.toggle('active', storeKey === 'plush');
+  const btn1 = document.getElementById('btn-store-1');
+  const btn2 = document.getElementById('btn-store-2');
+  if (btn1) btn1.classList.toggle('active', storeKey === 'cars');
+  if (btn2) btn2.classList.toggle('active', storeKey === 'plush');
 
-  document.getElementById('brand-icon').innerText = cfg.icon;
-  document.getElementById('brand-title').innerText = cfg.title;
-  document.getElementById('brand-subtitle').innerText = cfg.subtitle;
-  document.getElementById('hero-branch-badge').innerText = cfg.branchBadge;
-  document.getElementById('hero-title').innerText = cfg.heroTitle;
-  document.getElementById('hero-desc').innerText = cfg.heroDesc;
-  document.getElementById('hero-banner-img').src = cfg.bannerImg;
-  document.getElementById('switch-other-btn').innerText = cfg.switchBtnText;
-  document.getElementById('shop-section-title').innerText = `${cfg.title} — Дэлгүүр`;
-  document.getElementById('full-shop-title').innerText = `${cfg.title} — Бүх бараа`;
+  const setText = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.innerText = val;
+  };
+
+  setText('brand-icon', cfg.icon);
+  setText('brand-title', cfg.title);
+  setText('brand-subtitle', cfg.subtitle);
+  setText('hero-branch-badge', cfg.branchBadge);
+  setText('hero-title', cfg.heroTitle);
+  setText('hero-desc', cfg.heroDesc);
+  setText('switch-other-btn', cfg.switchBtnText);
+  setText('shop-section-title', `${cfg.title} — Дэлгүүр`);
+  setText('full-shop-title', `${cfg.title} — Бүх бараа`);
+
+  const bannerImg = document.getElementById('hero-banner-img');
+  if (bannerImg) bannerImg.src = cfg.bannerImg;
 
   renderProducts();
 }
@@ -122,8 +153,16 @@ function toggleOtherStore() {
 
 // === 4. ЦЭС ХООРОНД ШИЛЖИХ ===
 function showSection(sectionId) {
+  if (sectionId === 'admin' && !isAdmin) {
+    alert('Зөвхөн админ эрхээр нэвтэрч орно уу!');
+    openAuthModal();
+    switchAuthRole('admin');
+    return;
+  }
+
   document.querySelectorAll('.page-section').forEach(sec => sec.classList.add('hidden'));
-  document.getElementById(`section-${sectionId}`).classList.remove('hidden');
+  const targetSec = document.getElementById(`section-${sectionId}`);
+  if (targetSec) targetSec.classList.remove('hidden');
 
   document.querySelectorAll('.nav-btn').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.target === sectionId);
@@ -134,25 +173,33 @@ function showSection(sectionId) {
   if (sectionId === 'admin') {
     renderAdminProducts();
     renderAdminOrders();
+    loadPaymentSettingsToForm();
   }
 }
 
 // === 5. БАРАА ХАРУУЛАХ & ХАЙХ ===
 function syncSearch(val) {
-  document.getElementById('search-input').value = val;
+  const searchInput = document.getElementById('search-input');
+  if (searchInput) searchInput.value = val;
   renderProducts();
 }
 
 function renderProducts() {
-  const query = (document.getElementById('search-input').value || '').toLowerCase();
-  const filtered = products.filter(p => p.store === currentStore && p.name.toLowerCase().includes(query));
+  const searchInput = document.getElementById('search-input');
+  const query = (searchInput ? searchInput.value : '').toLowerCase();
+  const filtered = products.filter(
+    p => p.store === currentStore && (p.name || '').toLowerCase().includes(query)
+  );
 
-  const html = filtered.length ? filtered.map(p => `
+  const html = filtered.length
+    ? filtered
+        .map(
+          p => `
     <div class="product-card">
       <img src="${p.img}" alt="${p.name}" class="product-img" onclick="openProductDetail('${p.id}')" />
       <div class="product-body">
         <div class="product-title" onclick="openProductDetail('${p.id}')">${p.name}</div>
-        <div class="product-desc-short">${p.desc}</div>
+        <div class="product-desc-short">${p.desc || ''}</div>
         <div class="product-meta">
           <span class="product-price">${Number(p.price).toLocaleString()} ₮</span>
           <span class="stock-badge ${p.stock <= 0 ? 'stock-out' : ''}">
@@ -164,24 +211,32 @@ function renderProducts() {
         </button>
       </div>
     </div>
-  `).join('') : '<p class="muted-text">Энэ салбарт хайсан бараа олдсонгүй.</p>';
+  `
+        )
+        .join('')
+    : '<p class="muted-text">Энэ салбарт хайсан бараа олдсонгүй.</p>';
 
-  document.getElementById('product-grid').innerHTML = html;
-  document.getElementById('product-grid-full').innerHTML = html;
+  const grid1 = document.getElementById('product-grid');
+  const grid2 = document.getElementById('product-grid-full');
+  if (grid1) grid1.innerHTML = html;
+  if (grid2) grid2.innerHTML = html;
 }
 
 function openProductDetail(id) {
   const p = products.find(item => item.id === id);
   if (!p) return;
   document.getElementById('detail-img').src = p.img;
-  document.getElementById('detail-store-badge').innerText = STORE_CONFIG[p.store].branchBadge;
+  document.getElementById('detail-store-badge').innerText = STORE_CONFIG[p.store]?.branchBadge || '';
   document.getElementById('detail-name').innerText = p.name;
   document.getElementById('detail-price').innerText = `${Number(p.price).toLocaleString()} ₮`;
   document.getElementById('detail-stock').innerText = `Үлдэгдэл: ${p.stock} ширхэг`;
-  document.getElementById('detail-desc').innerText = p.desc;
+  document.getElementById('detail-desc').innerText = p.desc || '';
   const btn = document.getElementById('detail-add-btn');
   btn.disabled = p.stock <= 0;
-  btn.onclick = () => { addToCart(p.id); closeModal('product-detail-modal'); };
+  btn.onclick = () => {
+    addToCart(p.id);
+    closeModal('product-detail-modal');
+  };
   document.getElementById('product-detail-modal').classList.remove('hidden');
 }
 
@@ -202,9 +257,11 @@ function switchAuthRole(role) {
 }
 
 function toggleRegisterMode(e) {
-  e.preventDefault();
+  if (e) e.preventDefault();
   isRegisterMode = !isRegisterMode;
-  document.getElementById('user-auth-title').innerText = isRegisterMode ? 'Шинэ хэрэглэгч бүртгүүлэх' : 'Хэрэглэгч нэвтрэх';
+  document.getElementById('user-auth-title').innerText = isRegisterMode
+    ? 'Шинэ хэрэглэгч бүртгүүлэх'
+    : 'Хэрэглэгч нэвтрэх';
   document.getElementById('user-auth-submit').innerText = isRegisterMode ? 'Бүртгүүлэх' : 'Нэвтрэх';
   document.getElementById('reg-name-group').style.display = isRegisterMode ? 'block' : 'none';
   document.getElementById('reg-addr-group').style.display = isRegisterMode ? 'block' : 'none';
@@ -217,51 +274,93 @@ async function handleUserAuth(e) {
   const phone = document.getElementById('auth-phone').value.trim();
   const pass = document.getElementById('auth-pass').value.trim();
 
-  if (isRegisterMode) {
-    const name = document.getElementById('auth-name').value.trim();
-    const address = document.getElementById('auth-address').value.trim();
-    const newUser = { name, phone, pass, address, note: '' };
-
-    if (useCloud) {
-      const existingDoc = await db.collection('users').doc(phone).get();
-      if (existingDoc.exists) {
-        alert('Энэ утасны дугаар бүртгэлтэй байна!');
-        return;
-      }
-      await db.collection('users').doc(phone).set(newUser);
-    } else {
-      if (users.find(u => u.phone === phone)) {
-        alert('Энэ утасны дугаар бүртгэлтэй байна!');
-        return;
-      }
-      users.push(newUser);
-      saveLocalFallback();
-    }
-
-    currentUser = newUser;
-    localStorage.setItem('ts_current_user', JSON.stringify(currentUser));
-    alert('Амжилттай бүртгэгдлээ!');
-  } else {
-    let found = null;
-    if (useCloud) {
-      const doc = await db.collection('users').doc(phone).get();
-      if (doc.exists && doc.data().pass === pass) {
-        found = doc.data();
-      }
-    } else {
-      found = users.find(u => u.phone === phone && u.pass === pass);
-    }
-
-    if (!found) {
-      alert('Утасны дугаар эсвэл нууц үг буруу байна!');
-      return;
-    }
-    currentUser = found;
-    localStorage.setItem('ts_current_user', JSON.stringify(currentUser));
+  if (!phone || !pass) {
+    alert('Утасны дугаар болон нууц үгээ оруулна уу!');
+    return;
   }
 
-  closeModal('auth-modal');
-  updateAuthUI();
+  const submitBtn = document.getElementById('user-auth-submit');
+  if (submitBtn) submitBtn.disabled = true;
+
+  try {
+    if (isRegisterMode) {
+      const name = document.getElementById('auth-name').value.trim();
+      const address = document.getElementById('auth-address').value.trim();
+      if (!name) {
+        alert('Нэрээ оруулна уу!');
+        return;
+      }
+
+      const newUser = { name, phone, pass, address, note: '' };
+
+      if (useCloud) {
+        try {
+          const existingDoc = await db.collection('users').doc(phone).get();
+          if (existingDoc.exists) {
+            alert('Энэ утасны дугаар бүртгэлтэй байна!');
+            return;
+          }
+          await db.collection('users').doc(phone).set(newUser);
+        } catch (cloudErr) {
+          console.warn('Cloud бүртгэл алдаа (local руу хадгаллаа):', cloudErr);
+          if (users.find(u => u.phone === phone)) {
+            alert('Энэ утасны дугаар бүртгэлтэй байна!');
+            return;
+          }
+        }
+      } else {
+        if (users.find(u => u.phone === phone)) {
+          alert('Энэ утасны дугаар бүртгэлтэй байна!');
+          return;
+        }
+      }
+
+      const idx = users.findIndex(u => u.phone === phone);
+      if (idx === -1) users.push(newUser);
+      else users[idx] = newUser;
+
+      currentUser = newUser;
+      saveLocalFallback();
+      localStorage.setItem('ts_current_user', JSON.stringify(currentUser));
+      alert('Амжилттай бүртгэгдлээ!');
+    } else {
+      let found = null;
+
+      if (useCloud) {
+        try {
+          const doc = await db.collection('users').doc(phone).get();
+          if (doc.exists) {
+            const data = doc.data();
+            if ((data.pass || data.password) === pass) {
+              found = { ...data, phone: data.phone || phone };
+            }
+          }
+        } catch (cloudErr) {
+          console.warn('Cloud нэвтрэлт алдаа (local-аас шалгалаа):', cloudErr);
+        }
+      }
+
+      if (!found) {
+        found = users.find(u => u.phone === phone && (u.pass || u.password) === pass) || null;
+      }
+
+      if (!found) {
+        alert('Утасны дугаар эсвэл нууц үг буруу байна!');
+        return;
+      }
+
+      currentUser = found;
+      localStorage.setItem('ts_current_user', JSON.stringify(currentUser));
+    }
+
+    closeModal('auth-modal');
+    updateAuthUI();
+  } catch (err) {
+    console.error('Auth алдаа:', err);
+    alert('Алдаа гарлаа: ' + (err.message || 'Дахин оролдоно уу.'));
+  } finally {
+    if (submitBtn) submitBtn.disabled = false;
+  }
 }
 
 function handleAdminLogin(e) {
@@ -293,14 +392,14 @@ function updateAuthUI() {
   const adminNav = document.querySelector('.admin-only');
 
   if (isAdmin) {
-    authBtn.innerText = '🔐 Админ (Гарах)';
-    adminNav.classList.remove('hidden');
+    if (authBtn) authBtn.innerText = '🔐 Админ (Гарах)';
+    if (adminNav) adminNav.classList.remove('hidden');
   } else if (currentUser) {
-    authBtn.innerText = `👤 ${currentUser.name} (Гарах)`;
-    adminNav.classList.add('hidden');
+    if (authBtn) authBtn.innerText = `👤 ${currentUser.name} (Гарах)`;
+    if (adminNav) adminNav.classList.add('hidden');
   } else {
-    authBtn.innerText = '👤 Нэвтрэх';
-    adminNav.classList.add('hidden');
+    if (authBtn) authBtn.innerText = '👤 Нэвтрэх';
+    if (adminNav) adminNav.classList.add('hidden');
   }
 }
 
@@ -320,18 +419,23 @@ function loadUserProfile() {
 async function saveUserProfile(e) {
   e.preventDefault();
   if (!currentUser) return alert('Нэвтэрсний дараа хадгална уу!');
-  currentUser.name = document.getElementById('prof-name').value;
-  currentUser.phone = document.getElementById('prof-phone').value;
-  currentUser.address = document.getElementById('prof-address').value;
-  currentUser.note = document.getElementById('prof-note').value;
+  currentUser.name = document.getElementById('prof-name').value.trim();
+  currentUser.phone = document.getElementById('prof-phone').value.trim();
+  currentUser.address = document.getElementById('prof-address').value.trim();
+  currentUser.note = document.getElementById('prof-note').value.trim();
 
   if (useCloud) {
-    await db.collection('users').doc(currentUser.phone).set(currentUser, { merge: true });
-  } else {
-    const idx = users.findIndex(u => u.phone === currentUser.phone);
-    if (idx !== -1) users[idx] = currentUser;
-    saveLocalFallback();
+    try {
+      await db.collection('users').doc(currentUser.phone).set(currentUser, { merge: true });
+    } catch (err) {
+      console.warn('Cloud профайл хадгалах алдаа:', err);
+    }
   }
+
+  const idx = users.findIndex(u => u.phone === currentUser.phone);
+  if (idx !== -1) users[idx] = currentUser;
+  else users.push(currentUser);
+  saveLocalFallback();
 
   localStorage.setItem('ts_current_user', JSON.stringify(currentUser));
   updateAuthUI();
@@ -356,15 +460,17 @@ function addToCart(productId) {
 
 function updateCartBadge() {
   const totalQty = cart.reduce((sum, item) => sum + item.qty, 0);
-  document.getElementById('cart-count').innerText = totalQty;
+  const badge = document.getElementById('cart-count');
+  if (badge) badge.innerText = totalQty;
 }
 
 function openCartModal() {
   renderCartItems();
-  document.getElementById('display-qpay-img').src = paymentSettings.qpayImg;
-  document.getElementById('display-bank-name').innerText = paymentSettings.bankName;
-  document.getElementById('display-bank-acc').innerText = paymentSettings.bankAcc;
-  document.getElementById('display-bank-owner').innerText = paymentSettings.bankOwner;
+  const qpayImg = document.getElementById('display-qpay-img');
+  if (qpayImg) qpayImg.src = paymentSettings.qpayImg || '';
+  document.getElementById('display-bank-name').innerText = paymentSettings.bankName || '';
+  document.getElementById('display-bank-acc').innerText = paymentSettings.bankAcc || '';
+  document.getElementById('display-bank-owner').innerText = paymentSettings.bankOwner || '';
 
   if (currentUser) {
     document.getElementById('chk-name').value = currentUser.name || '';
@@ -376,6 +482,8 @@ function openCartModal() {
 
 function renderCartItems() {
   const container = document.getElementById('cart-items-container');
+  if (!container) return;
+
   if (cart.length === 0) {
     container.innerHTML = '<p class="muted-text">Таны сагс хоосон байна.</p>';
     document.getElementById('checkout-form-box').classList.add('hidden');
@@ -388,9 +496,10 @@ function renderCartItems() {
   document.getElementById('checkout-form-box').classList.remove('hidden');
   let subtotal = 0;
 
-  container.innerHTML = cart.map((item, idx) => {
-    subtotal += item.price * item.qty;
-    return `
+  container.innerHTML = cart
+    .map((item, idx) => {
+      subtotal += item.price * item.qty;
+      return `
       <div class="cart-item">
         <div>
           <strong>${item.name}</strong><br/>
@@ -403,7 +512,8 @@ function renderCartItems() {
         </div>
       </div>
     `;
-  }).join('');
+    })
+    .join('');
 
   const delivery = subtotal >= 50000 ? 0 : 5000;
   document.getElementById('cart-subtotal').innerText = `${subtotal.toLocaleString()} ₮`;
@@ -420,7 +530,8 @@ function changeCartQty(idx, delta) {
 }
 
 function togglePaymentInfo() {
-  const method = document.querySelector('input[name="payMethod"]:checked').value;
+  const checked = document.querySelector('input[name="payMethod"]:checked');
+  const method = checked ? checked.value : 'QPay';
   document.getElementById('qpay-box').classList.toggle('hidden', method !== 'QPay');
   document.getElementById('bank-box').classList.toggle('hidden', method !== 'Дансаар');
 }
@@ -429,7 +540,8 @@ async function submitOrder() {
   const name = document.getElementById('chk-name').value.trim();
   const phone = document.getElementById('chk-phone').value.trim();
   const address = document.getElementById('chk-address').value.trim();
-  const payMethod = document.querySelector('input[name="payMethod"]:checked').value;
+  const checked = document.querySelector('input[name="payMethod"]:checked');
+  const payMethod = checked ? checked.value : 'QPay';
 
   if (!name || !phone || !address) {
     alert('Хүлээн авагчийн нэр, утас, гэрийн хаягийг бүрэн оруулна уу!');
@@ -492,6 +604,8 @@ async function submitOrder() {
 // === 9. ЗАХИАЛГА & ХҮРГЭЛТ ХЯНАХ (ХЭРЭГЛЭГЧ) ===
 function renderUserOrders() {
   const container = document.getElementById('user-orders-list');
+  if (!container) return;
+
   const myOrders = currentUser ? orders.filter(o => o.customerPhone === currentUser.phone) : orders;
 
   if (myOrders.length === 0) {
@@ -499,7 +613,9 @@ function renderUserOrders() {
     return;
   }
 
-  container.innerHTML = myOrders.map(o => `
+  container.innerHTML = myOrders
+    .map(
+      o => `
     <div class="order-card">
       <div class="order-top">
         <div>
@@ -514,7 +630,9 @@ function renderUserOrders() {
         ${o.items.map(i => `• ${i.name} (${i.qty} ш)`).join('<br/>')}
       </div>
     </div>
-  `).join('');
+  `
+    )
+    .join('');
 }
 
 function getStatusClass(st) {
@@ -525,20 +643,35 @@ function getStatusClass(st) {
 }
 
 // === 10. АДМИН УДИРДЛАГЫН ФУНКЦУУД ===
-function switchAdminTab(tab) {
-  document.querySelectorAll('.admin-tab').forEach(b => b.classList.remove('active'));
-  if (event && event.target) event.target.classList.add('active');
-  document.getElementById('admin-tab-products').classList.add('hidden');
-  document.getElementById('admin-tab-orders').classList.add('hidden');
-  document.getElementById('admin-tab-settings').classList.add('hidden');
-  document.getElementById(`admin-tab-${tab}`).classList.remove('hidden');
+function switchAdminTab(tab, btnEl) {
+  document.querySelectorAll('.admin-tab').forEach(b => {
+    b.classList.remove('active');
+    if (
+      b.dataset.tab === tab ||
+      (b.getAttribute('onclick') && b.getAttribute('onclick').includes(`'${tab}'`))
+    ) {
+      b.classList.add('active');
+    }
+  });
+  if (btnEl) btnEl.classList.add('active');
+
+  ['products', 'orders', 'settings'].forEach(t => {
+    const panel = document.getElementById(`admin-tab-${t}`);
+    if (panel) panel.classList.toggle('hidden', t !== tab);
+  });
+
+  if (tab === 'settings') {
+    loadPaymentSettingsToForm();
+  }
 }
 
 function previewUploadedImage(e) {
   const file = e.target.files[0];
   if (!file) return;
   const reader = new FileReader();
-  reader.onload = () => { document.getElementById('prod-img-url').value = reader.result; };
+  reader.onload = () => {
+    document.getElementById('prod-img-url').value = reader.result;
+  };
   reader.readAsDataURL(file);
 }
 
@@ -548,29 +681,33 @@ async function saveProduct(e) {
   const prodData = {
     id: id || 'p-' + Date.now(),
     store: document.getElementById('prod-store').value,
-    name: document.getElementById('prod-name').value,
+    name: document.getElementById('prod-name').value.trim(),
     price: Number(document.getElementById('prod-price').value),
     stock: Number(document.getElementById('prod-stock').value),
-    img: document.getElementById('prod-img-url').value || 'https://via.placeholder.com/400',
-    desc: document.getElementById('prod-desc').value
+    img: document.getElementById('prod-img-url').value.trim() || 'https://via.placeholder.com/400',
+    desc: document.getElementById('prod-desc').value.trim()
   };
 
-  if (useCloud) {
-    await db.collection('products').doc(prodData.id).set(prodData, { merge: true });
-  } else {
-    if (id) {
-      const idx = products.findIndex(p => p.id === id);
-      if (idx !== -1) products[idx] = prodData;
+  try {
+    if (useCloud) {
+      await db.collection('products').doc(prodData.id).set(prodData, { merge: true });
     } else {
-      products.unshift(prodData);
+      if (id) {
+        const idx = products.findIndex(p => p.id === id);
+        if (idx !== -1) products[idx] = prodData;
+      } else {
+        products.unshift(prodData);
+      }
+      saveLocalFallback();
+      renderAdminProducts();
+      renderProducts();
     }
-    saveLocalFallback();
-    renderAdminProducts();
-    renderProducts();
-  }
 
-  resetProductForm();
-  alert('Барааны мэдээлэл амжилттай хадгалагдлаа!');
+    resetProductForm();
+    alert('Барааны мэдээлэл амжилттай хадгалагдлаа!');
+  } catch (err) {
+    alert('Бараа хадгалахад алдаа гарлаа: ' + (err.message || err));
+  }
 }
 
 function editProduct(id) {
@@ -583,19 +720,23 @@ function editProduct(id) {
   document.getElementById('prod-price').value = p.price;
   document.getElementById('prod-stock').value = p.stock;
   document.getElementById('prod-img-url').value = p.img;
-  document.getElementById('prod-desc').value = p.desc;
+  document.getElementById('prod-desc').value = p.desc || '';
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 async function deleteProduct(id) {
   if (!confirm('Энэ барааг устгах уу?')) return;
-  if (useCloud) {
-    await db.collection('products').doc(id).delete();
-  } else {
-    products = products.filter(p => p.id !== id);
-    saveLocalFallback();
-    renderAdminProducts();
-    renderProducts();
+  try {
+    if (useCloud) {
+      await db.collection('products').doc(id).delete();
+    } else {
+      products = products.filter(p => p.id !== id);
+      saveLocalFallback();
+      renderAdminProducts();
+      renderProducts();
+    }
+  } catch (err) {
+    alert('Устгахад алдаа гарлаа: ' + (err.message || err));
   }
 }
 
@@ -607,7 +748,10 @@ function resetProductForm() {
 
 function renderAdminProducts() {
   const tbody = document.getElementById('admin-products-tbody');
-  tbody.innerHTML = products.map(p => `
+  if (!tbody) return;
+  tbody.innerHTML = products
+    .map(
+      p => `
     <tr>
       <td><img src="${p.img}" class="admin-thumb" /></td>
       <td>${p.store === 'cars' ? '🚗 Машин' : '🧸 Бамбарууш'}</td>
@@ -619,18 +763,25 @@ function renderAdminProducts() {
         <button onclick="deleteProduct('${p.id}')" style="padding:4px 8px; color:red; cursor:pointer;">Устгах</button>
       </td>
     </tr>
-  `).join('');
+  `
+    )
+    .join('');
 }
 
 function renderAdminOrders() {
-  document.getElementById('admin-order-count').innerText = orders.length;
+  const countEl = document.getElementById('admin-order-count');
+  if (countEl) countEl.innerText = orders.length;
   const container = document.getElementById('admin-orders-list');
+  if (!container) return;
+
   if (orders.length === 0) {
     container.innerHTML = '<p class="muted-text">Одоогоор захиалга ирээгүй байна.</p>';
     return;
   }
 
-  container.innerHTML = orders.map((o, idx) => `
+  container.innerHTML = orders
+    .map(
+      (o, idx) => `
     <div class="order-card">
       <div class="order-top">
         <div><strong>#${o.id}</strong> — ${o.customerName} (${o.customerPhone})</div>
@@ -645,54 +796,72 @@ function renderAdminOrders() {
       <p><b>Төлбөр:</b> ${o.payMethod} — <strong>${Number(o.total).toLocaleString()} ₮</strong></p>
       <p style="font-size:13px; color:#475569;">Бараа: ${o.items.map(i => `${i.name} (${i.qty}ш)`).join(', ')}</p>
     </div>
-  `).join('');
+  `
+    )
+    .join('');
 }
 
 async function updateOrderStatus(idx, newStatus) {
   const order = orders[idx];
   if (!order) return;
-  if (useCloud) {
-    const docId = order.docId || order.id;
-    await db.collection('orders').doc(docId).update({ status: newStatus });
-  } else {
-    order.status = newStatus;
-    saveLocalFallback();
+  try {
+    if (useCloud) {
+      const docId = order.docId || order.id;
+      await db.collection('orders').doc(docId).update({ status: newStatus });
+    } else {
+      order.status = newStatus;
+      saveLocalFallback();
+    }
+    alert(`Захиалгын төлөв "${newStatus}" болж шинэчлэгдлээ!`);
+  } catch (err) {
+    alert('Захиалгын төлөв шинэчлэхэд алдаа гарлаа: ' + (err.message || err));
   }
-  alert(`Захиалгын төлөв "${newStatus}" болж шинэчлэгдлээ!`);
 }
 
 function loadPaymentSettingsToForm() {
-  document.getElementById('set-bank-name').value = paymentSettings.bankName;
-  document.getElementById('set-bank-acc').value = paymentSettings.bankAcc;
-  document.getElementById('set-bank-owner').value = paymentSettings.bankOwner;
-  document.getElementById('set-qpay-url').value = paymentSettings.qpayImg;
+  const bankName = document.getElementById('set-bank-name');
+  const bankAcc = document.getElementById('set-bank-acc');
+  const bankOwner = document.getElementById('set-bank-owner');
+  const qpayUrl = document.getElementById('set-qpay-url');
+
+  if (bankName) bankName.value = paymentSettings.bankName || '';
+  if (bankAcc) bankAcc.value = paymentSettings.bankAcc || '';
+  if (bankOwner) bankOwner.value = paymentSettings.bankOwner || '';
+  if (qpayUrl) qpayUrl.value = paymentSettings.qpayImg || '';
 }
 
 function handleQpayUpload(e) {
   const file = e.target.files[0];
   if (!file) return;
   const reader = new FileReader();
-  reader.onload = () => { document.getElementById('set-qpay-url').value = reader.result; };
+  reader.onload = () => {
+    document.getElementById('set-qpay-url').value = reader.result;
+  };
   reader.readAsDataURL(file);
 }
 
 async function savePaymentSettings(e) {
   e.preventDefault();
   paymentSettings = {
-    bankName: document.getElementById('set-bank-name').value,
-    bankAcc: document.getElementById('set-bank-acc').value,
-    bankOwner: document.getElementById('set-bank-owner').value,
-    qpayImg: document.getElementById('set-qpay-url').value
+    bankName: document.getElementById('set-bank-name').value.trim(),
+    bankAcc: document.getElementById('set-bank-acc').value.trim(),
+    bankOwner: document.getElementById('set-bank-owner').value.trim(),
+    qpayImg: document.getElementById('set-qpay-url').value.trim()
   };
 
-  if (useCloud) {
-    await db.collection('settings').doc('payment').set(paymentSettings, { merge: true });
-  } else {
+  try {
+    if (useCloud) {
+      await db.collection('settings').doc('payment').set(paymentSettings, { merge: true });
+    }
     saveLocalFallback();
+    alert('QPay болон Дансны мэдээлэл амжилттай хадгалагдлаа!');
+  } catch (err) {
+    saveLocalFallback();
+    alert('Cloud руу хадгалахад алдаа гарлаа (Firestore Rules шалгана уу), гэхдээ локал дээр хадгалагдлаа.');
   }
-  alert('QPay болон Дансны мэдээлэл амжилттай хадгалагдлаа!');
 }
 
 function closeModal(id) {
-  document.getElementById(id).classList.add('hidden');
+  const modal = document.getElementById(id);
+  if (modal) modal.classList.add('hidden');
 }

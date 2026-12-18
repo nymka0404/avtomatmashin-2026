@@ -1,0 +1,604 @@
+:root {
+  --bg-main: #f4f7fb;
+  --white: #ffffff;
+  --primary: #1a73e8;
+  --primary-hover: #1557b0;
+  --dark: #0f172a;
+  --text-muted: #64748b;
+  --border: #e2e8f0;
+  --radius: 16px;
+  --shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: 'Inter', sans-serif;
+}
+
+body {
+  background-color: var(--bg-main);
+  color: var(--dark);
+  line-height: 1.5;
+}
+
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+.hidden { display: none !important; }
+.w-full { width: 100%; }
+.mt-2 { margin-top: 8px; }
+.mt-3 { margin-top: 14px; }
+.mb-4 { margin-bottom: 20px; }
+
+/* 1. ХАМГИЙН ДЭЭД ДАВХАР ДЭЛГҮҮР СОНГОГЧ */
+.top-store-bar {
+  background: #0b132b;
+  color: #fff;
+  padding: 8px 0;
+  font-size: 13px;
+}
+.top-bar-inner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.store-switcher {
+  display: flex;
+  gap: 8px;
+}
+.store-tab {
+  background: rgba(255,255,255,0.1);
+  color: #cbd5e1;
+  border: none;
+  padding: 6px 14px;
+  border-radius: 20px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 13px;
+  transition: 0.2s;
+}
+.store-tab.active {
+  background: var(--primary);
+  color: #fff;
+}
+
+/* 2. NAVBAR */
+.navbar {
+  background: var(--white);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  padding: 12px 0;
+}
+.nav-inner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+}
+.brand-icon {
+  width: 42px;
+  height: 42px;
+  background: var(--primary);
+  color: #fff;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+}
+.brand-title {
+  font-size: 17px;
+  font-weight: 800;
+}
+.brand-subtitle {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.nav-links {
+  display: flex;
+  gap: 6px;
+  background: #f8fafc;
+  padding: 4px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+}
+.nav-btn {
+  background: transparent;
+  border: none;
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 14px;
+  color: #475569;
+  cursor: pointer;
+}
+.nav-btn.active {
+  background: #e0f2fe;
+  color: var(--primary);
+}
+.nav-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.btn-outline {
+  background: var(--white);
+  border: 1px solid var(--border);
+  padding: 8px 14px;
+  border-radius: 20px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.btn-cart {
+  background: #0f172a;
+  color: #fff;
+  border: none;
+  padding: 9px 16px;
+  border-radius: 20px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.badge {
+  background: var(--primary);
+  color: #fff;
+  padding: 2px 7px;
+  border-radius: 10px;
+  font-size: 12px;
+}
+
+/* 3. HERO SECTION (ЗУРАГ ДЭЭРХТЭЙ ЯГ ИЖИЛ) */
+.main-content {
+  padding: 32px 20px 60px;
+}
+.hero-grid {
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr;
+  gap: 32px;
+  align-items: center;
+  margin-bottom: 48px;
+}
+.hero-badges {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.pill-blue {
+  background: #e0f2fe;
+  color: #0369a1;
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.pill-gray {
+  background: var(--white);
+  border: 1px solid var(--border);
+  color: #475569;
+  padding: 5px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+}
+.hero-heading {
+  font-size: 38px;
+  font-weight: 800;
+  line-height: 1.2;
+  margin-bottom: 16px;
+  color: #0f172a;
+}
+.hero-description {
+  font-size: 15px;
+  color: #334155;
+  margin-bottom: 24px;
+  white-space: pre-line;
+}
+.hero-cta {
+  display: flex;
+  gap: 12px;
+}
+.btn-primary {
+  background: var(--primary);
+  color: #fff;
+  border: none;
+  padding: 12px 24px;
+  border-radius: 12px;
+  font-weight: 600;
+  font-size: 15px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+.btn-primary:hover { background: var(--primary-hover); }
+.btn-secondary {
+  background: var(--white);
+  color: var(--dark);
+  border: 1px solid var(--border);
+  padding: 12px 22px;
+  border-radius: 12px;
+  font-weight: 600;
+  font-size: 15px;
+  cursor: pointer;
+}
+.btn-danger {
+  background: #ef4444;
+  color: #fff;
+  border: none;
+  padding: 8px 16px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+/* БАРУУН ТАЛЫН PROMO CARD */
+.promo-card {
+  background: var(--white);
+  padding: 16px;
+  border-radius: 24px;
+  box-shadow: var(--shadow);
+  border: 1px solid var(--border);
+}
+.promo-img {
+  width: 100%;
+  height: 310px;
+  object-fit: cover;
+  border-radius: 16px;
+  margin-bottom: 14px;
+}
+.promo-features {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.feature-box {
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  font-size: 13px;
+}
+.text-blue { color: #0284c7; }
+.text-orange { color: #ea580c; }
+.text-green { color: #16a34a; }
+
+/* 4. ДЭЛГҮҮР & БАРААНЫ КАРТ */
+.shop-preview-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.search-box {
+  padding: 10px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  width: 280px;
+  background: var(--white);
+}
+.product-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 20px;
+}
+.product-card {
+  background: var(--white);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  overflow: hidden;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.2s;
+}
+.product-card:hover { transform: translateY(-4px); }
+.product-img {
+  width: 100%;
+  height: 200px;
+  object-fit: cover;
+  cursor: pointer;
+}
+.product-body {
+  padding: 16px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.product-title {
+  font-size: 16px;
+  font-weight: 700;
+  margin-bottom: 6px;
+  cursor: pointer;
+}
+.product-desc-short {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-bottom: 12px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.product-meta {
+  margin-top: auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.product-price {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--primary);
+}
+.stock-badge {
+  font-size: 12px;
+  background: #f1f5f9;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-weight: 600;
+}
+.stock-out { background: #fee2e2; color: #dc2626; }
+
+/* 5. FORMS & CARDS */
+.card-box {
+  background: var(--white);
+  padding: 24px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+}
+.max-w-md { max-width: 550px; }
+.form-group {
+  margin-bottom: 14px;
+}
+.form-group label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 5px;
+}
+input, textarea, select {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 14px;
+}
+
+/* 6. АДМИН ХЭСЭГ */
+.admin-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+.admin-tabs {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+.admin-tab {
+  padding: 10px 18px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--white);
+  font-weight: 600;
+  cursor: pointer;
+}
+.admin-tab.active {
+  background: var(--dark);
+  color: #fff;
+}
+.admin-grid-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-top: 14px;
+}
+.full-col { grid-column: span 2; }
+.table-responsive { overflow-x: auto; margin-top: 12px; }
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.admin-table th, .admin-table td {
+  padding: 10px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+.admin-thumb {
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+/* 7. ЗАХИАЛГЫН КАРТ & ТӨЛӨВ */
+.orders-container {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 16px;
+}
+.order-card {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 18px;
+}
+.order-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+}
+.status-pill {
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.st-pending { background: #fef3c7; color: #b45309; }
+.st-paid { background: #e0f2fe; color: #0369a1; }
+.st-delivering { background: #ede9fe; color: #6d28d9; }
+.st-done { background: #dcfce7; color: #15803d; }
+
+/* 8. MODALS */
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 999;
+  padding: 16px;
+}
+.modal-content {
+  background: var(--white);
+  padding: 24px;
+  border-radius: 20px;
+  width: 100%;
+  max-width: 440px;
+  max-height: 90vh;
+  overflow-y: auto;
+  position: relative;
+}
+.modal-lg { max-width: 600px; }
+.close-btn {
+  position: absolute;
+  top: 16px;
+  right: 20px;
+  font-size: 24px;
+  cursor: pointer;
+  color: var(--text-muted);
+}
+.auth-switcher {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  background: #f1f5f9;
+  padding: 4px;
+  border-radius: 12px;
+  margin-bottom: 18px;
+}
+.auth-tab {
+  border: none;
+  padding: 8px;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  background: transparent;
+}
+.auth-tab.active {
+  background: var(--white);
+  box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+}
+.auth-toggle-text {
+  text-align: center;
+  margin-top: 14px;
+  font-size: 13px;
+}
+
+/* САГС & ТӨЛБӨР */
+.cart-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+.cart-summary {
+  background: #f8fafc;
+  padding: 14px;
+  border-radius: 12px;
+  margin: 14px 0;
+  font-size: 14px;
+}
+.total-row {
+  font-size: 17px;
+  margin-top: 6px;
+  color: var(--primary);
+}
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.payment-methods {
+  display: flex;
+  gap: 12px;
+  margin: 12px 0;
+}
+.pay-option {
+  flex: 1;
+  border: 1px solid var(--border);
+  padding: 10px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.pay-option input { width: auto; }
+.pay-details-box {
+  background: #f0f9ff;
+  border: 1px dashed #0284c7;
+  padding: 14px;
+  border-radius: 12px;
+  text-align: center;
+}
+.qpay-qr-img {
+  width: 170px;
+  height: 170px;
+  object-fit: contain;
+  margin: 10px auto;
+  display: block;
+  background: #fff;
+  padding: 8px;
+  border-radius: 10px;
+}
+.detail-img {
+  width: 100%;
+  height: 240px;
+  object-fit: cover;
+  border-radius: 12px;
+}
+.detail-price {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--primary);
+  margin: 6px 0;
+}
+
+@media (max-width: 768px) {
+  .hero-grid { grid-template-columns: 1fr; }
+  .hero-heading { font-size: 28px; }
+  .admin-grid-form { grid-template-columns: 1fr; }
+  .full-col { grid-column: span 1; }
+}

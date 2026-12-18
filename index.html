@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Давхар Дэлгүүр — Автомат Машин & Бяцхан Бамбарууш</title>
+  <link rel="stylesheet" href="./src/style.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+
+  <!-- 1. ХАМГИЙН ДЭЭД ТАЛЫН ДАВХАР ДЭЛГҮҮРИЙН САЛБАР СОНГОГЧ -->
+  <div class="top-store-bar">
+    <div class="container top-bar-inner">
+      <div class="top-label">🏪 Давхар дэлгүүр:</div>
+      <div class="store-switcher">
+        <button id="btn-store-1" class="store-tab active" onclick="switchStore('cars')">
+          🚗 Автомат Машин
+        </button>
+        <button id="btn-store-2" class="store-tab" onclick="switchStore('plush')">
+          🧸 Бяцхан Бамбарууш
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. ҮНДСЭН НАВИГАЦИ ЦЭС (NAVBAR) -->
+  <header class="navbar">
+    <div class="container nav-inner">
+      <!-- Лого болон Салбарын нэр -->
+      <div class="brand" onclick="showSection('home')">
+        <div class="brand-icon" id="brand-icon">🚗</div>
+        <div>
+          <h1 class="brand-title" id="brand-title">Автомат Машины Худалдаа</h1>
+          <p class="brand-subtitle" id="brand-subtitle">Хөөрхөн тоглоом — бяцхан зүрхэнд баяр!</p>
+        </div>
+      </div>
+
+      <!-- Дунд талын цэс -->
+      <nav class="nav-links">
+        <button class="nav-btn active" data-target="home" onclick="showSection('home')">Нүүр</button>
+        <button class="nav-btn" data-target="shop" onclick="showSection('shop')">Дэлгүүр</button>
+        <button class="nav-btn" data-target="orders" onclick="showSection('orders')">Захиалгууд</button>
+        <button class="nav-btn" data-target="profile" onclick="showSection('profile')">Тохиргоо</button>
+        <button class="nav-btn admin-only hidden" data-target="admin" onclick="showSection('admin')">⚙️ Админ</button>
+      </nav>
+
+      <!-- Баруун талын товчнууд (Нэвтрэх & Сагс) -->
+      <div class="nav-actions">
+        <button id="auth-btn" class="btn-outline" onclick="openAuthModal()">👤 Нэвтрэх</button>
+        <button class="btn-cart" onclick="openCartModal()">
+          🛒 Сагс <span id="cart-count" class="badge">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 3. ҮНДСЭН КОНТЕНТ ХЭСЭГ -->
+  <main class="container main-content">
+
+    <!-- === ХЭСЭГ А: НҮҮР ХУУДАС (HERO) === -->
+    <section id="section-home" class="page-section active">
+      <div class="hero-grid">
+        <!-- Зүүн талын танилцуулга -->
+        <div class="hero-left">
+          <div class="hero-badges">
+            <span class="pill-blue" id="hero-branch-badge">✨ 1-р Салбар • Автомат Машины Худалдаа</span>
+            <span class="pill-gray">🚚 Хүргэлт: 50,000 ₮-өөс дээш үнэгүй</span>
+          </div>
+
+          <h2 class="hero-heading" id="hero-title">
+            Автомат Машины Худалдаа — хөгжилтэй тоглоом бүхэн энд!
+          </h2>
+
+          <div class="hero-description" id="hero-desc">
+            <!-- JS-ээр автоматаар солигдоно -->
+          </div>
+
+          <div class="hero-cta">
+            <button class="btn-primary" onclick="showSection('shop')">Дэлгүүр хэсэх</button>
+            <button class="btn-secondary" id="switch-other-btn" onclick="toggleOtherStore()">Нөгөө салбарыг үзэх</button>
+          </div>
+        </div>
+
+        <!-- Баруун талын онцлох баннер карт -->
+        <div class="hero-right">
+          <div class="promo-card">
+            <img id="hero-banner-img" src="" alt="Онцлох зураг" class="promo-img" />
+            <div class="promo-features">
+              <div class="feature-box">
+                <strong class="text-blue">QPay</strong>
+                <span>Шууд төлбөр</span>
+              </div>
+              <div class="feature-box">
+                <strong class="text-orange">Данс</strong>
+                <span>Шилжүүлэг</span>
+              </div>
+              <div class="feature-box">
+                <strong class="text-green">Хүргэлт</strong>
+                <span>Хурдан</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Нүүр хуудасны доор шууд харагдах дэлгүүрийн хэсэг -->
+      <div class="shop-preview-header">
+        <div>
+          <h3 id="shop-section-title">Автомат Машины Худалдаа — Дэлгүүр</h3>
+          <p class="muted-text">Бүх барааны үлдэгдэл бодит цагаар шинэчлэгдэнэ.</p>
+        </div>
+        <input type="text" id="search-input" class="search-box" placeholder="🔍 Энэ салбараас хайх..." oninput="renderProducts()" />
+      </div>
+
+      <div id="product-grid" class="product-grid">
+        <!-- Бараанууд энд өрөгдөнө -->
+      </div>
+    </section>
+
+    <!-- === ХЭСЭГ Б: ДЭЛГҮҮР (БҮХ БАРАА) === -->
+    <section id="section-shop" class="page-section hidden">
+      <div class="shop-preview-header">
+        <div>
+          <h2 id="full-shop-title">Бүх бараа</h2>
+          <p class="muted-text">Сонгосон салбарын бэлэн байгаа бараанууд</p>
+        </div>
+        <input type="text" id="search-input-2" class="search-box" placeholder="🔍 Барааны нэрээр хайх..." oninput="syncSearch(this.value)" />
+      </div>
+      <div id="product-grid-full" class="product-grid"></div>
+    </section>
+
+    <!-- === ХЭСЭГ В: МИНИЙ ЗАХИАЛГУУД (ХҮРГЭЛТ ХЯНАХ) === -->
+    <section id="section-orders" class="page-section hidden">
+      <h2>📦 Миний захиалгууд ба Хүргэлтийн явц</h2>
+      <p class="muted-text">Таны хийсэн захиалгын төлбөр болон хүргэлтийн төлөв энд харагдана.</p>
+      <div id="user-orders-list" class="orders-container">
+        <!-- Захиалгууд энд харагдана -->
+      </div>
+    </section>
+
+    <!-- === ХЭСЭГ Г: ХЭРЭГЛЭГЧИЙН ТОХИРГОО (ХАЯГ, УТАС) === -->
+    <section id="section-profile" class="page-section hidden">
+      <div class="card-box max-w-md">
+        <h2>👤 Хувийн мэдээлэл ба Хүргэлтийн хаяг</h2>
+        <p class="muted-text">Захиалга хийхэд энэ мэдээлэл автоматаар бөглөгдөнө.</p>
+        <form id="profile-form" onsubmit="saveUserProfile(event)">
+          <div class="form-group">
+            <label>Таны нэр</label>
+            <input type="text" id="prof-name" required placeholder="Жнь: Бат-Эрдэнэ" />
+          </div>
+          <div class="form-group">
+            <label>Утасны дугаар</label>
+            <input type="tel" id="prof-phone" required placeholder="Жнь: 88112233" />
+          </div>
+          <div class="form-group">
+            <label>Гэрийн хаяг (Дүүрэг, Хороо, Байр, Орц, Код)</label>
+            <textarea id="prof-address" rows="3" required placeholder="Жнь: БГД, 4-р хороо, Орчлон 19-р байр, 2-р орц, 45 тоот..."></textarea>
+          </div>
+          <div class="form-group">
+            <label>Нэмэлт тэмдэглэл</label>
+            <input type="text" id="prof-note" placeholder="Жнь: Орой 19:00 цагаас хойш хүргүүлэх" />
+          </div>
+          <button type="submit" class="btn-primary w-full">Мэдээлэл хадгалах</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- === ХЭСЭГ Д: АДМИН УДИРДЛАГЫН ХЭСЭГ === -->
+    <section id="section-admin" class="page-section hidden">
+      <div class="admin-header">
+        <div>
+          <h2>⚙️ Админ Удирдлагын Самбар</h2>
+          <p class="muted-text">Бараа нэмэх, үнэ/үлдэгдэл засах, QPay/Данс тохируулах, захиалга баталгаажуулах</p>
+        </div>
+        <button class="btn-danger" onclick="logout()">Гарах</button>
+      </div>
+
+      <!-- Админ доторх цэснүүд -->
+      <div class="admin-tabs">
+        <button class="admin-tab active" onclick="switchAdminTab('products')">📦 Бараа удирдах</button>
+        <button class="admin-tab" onclick="switchAdminTab('orders')">🚚 Бүх захиалгууд (<span id="admin-order-count">0</span>)</button>
+        <button class="admin-tab" onclick="switchAdminTab('settings')">💳 QPay & Данс тохиргоо</button>
+      </div>
+
+      <!-- 1. Бараа нэмэх / засах -->
+      <div id="admin-tab-products" class="admin-panel">
+        <div class="card-box mb-4">
+          <h3 id="admin-form-title">➕ Шинэ бараа нэмэх</h3>
+          <form id="admin-product-form" onsubmit="saveProduct(event)" class="admin-grid-form">
+            <input type="hidden" id="prod-id" />
+            <div class="form-group">
+              <label>Аль салбарт орох вэ?</label>
+              <select id="prod-store" required>
+                <option value="cars">🚗 1-р салбар: Автомат Машин</option>
+                <option value="plush">🧸 2-р салбар: Бяцхан Бамбарууш</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Барааны нэр</label>
+              <input type="text" id="prod-name" required placeholder="Жнь: Удирдлагатай Drift машин" />
+            </div>
+            <div class="form-group">
+              <label>Үнэ (₮)</label>
+              <input type="number" id="prod-price" required placeholder="45000" />
+            </div>
+            <div class="form-group">
+              <label>Үлдэгдэл тоо ширхэг</label>
+              <input type="number" id="prod-stock" required placeholder="15" />
+            </div>
+            <div class="form-group full-col">
+              <label>Зургийн холбоос (URL) эсвэл Файлаас сонгох</label>
+              <div style="display:flex; gap:10px;">
+                <input type="text" id="prod-img-url" placeholder="https://..." style="flex:1;" />
+                <input type="file" id="prod-img-file" accept="image/*" onchange="previewUploadedImage(event)" />
+              </div>
+            </div>
+            <div class="form-group full-col">
+              <label>Барааны танилцуулга</label>
+              <textarea id="prod-desc" rows="2" required placeholder="Хэмжээ, өнгө, батарей болон онцлог..."></textarea>
+            </div>
+            <div class="full-col" style="display:flex; gap:10px;">
+              <button type="submit" class="btn-primary">Хадгалах</button>
+              <button type="button" class="btn-secondary" onclick="resetProductForm()">Цэвэрлэх</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Одоо байгаа барааны жагсаалт -->
+        <div class="card-box">
+          <h3>Нийт барааны жагсаалт</h3>
+          <div class="table-responsive">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>Зураг</th>
+                  <th>Салбар</th>
+                  <th>Нэр</th>
+                  <th>Үнэ</th>
+                  <th>Үлдэгдэл</th>
+                  <th>Үйлдэл</th>
+                </tr>
+              </thead>
+              <tbody id="admin-products-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Бүх захиалгуудыг хянах, төлөв өөрчлөх -->
+      <div id="admin-tab-orders" class="admin-panel hidden">
+        <div class="card-box">
+          <h3>Ирсэн захиалгууд (Төлбөр & Хүргэлт удирдах)</h3>
+          <div id="admin-orders-list" class="orders-container"></div>
+        </div>
+      </div>
+
+      <!-- 3. QPay QR болон Банкны данс тохируулах -->
+      <div id="admin-tab-settings" class="admin-panel hidden">
+        <div class="card-box max-w-md">
+          <h3>💳 Төлбөр хүлээн авах тохиргоо</h3>
+          <form onsubmit="savePaymentSettings(event)">
+            <div class="form-group">
+              <label>Банкны нэр</label>
+              <input type="text" id="set-bank-name" placeholder="Хаан Банк" required />
+            </div>
+            <div class="form-group">
+              <label>Дансны дугаар</label>
+              <input type="text" id="set-bank-acc" placeholder="5059501605" required />
+            </div>
+            <div class="form-group">
+              <label>Данс эзэмшигчийн нэр</label>
+              <input type="text" id="set-bank-owner" placeholder="Бат-Эрдэнэ" required />
+            </div>
+            <div class="form-group">
+              <label>QPay QR Зураг (Файл оруулах эсвэл URL)</label>
+              <input type="text" id="set-qpay-url" placeholder="QR зургийн линк..." />
+              <input type="file" id="set-qpay-file" accept="image/*" style="margin-top:6px;" onchange="handleQpayUpload(event)" />
+            </div>
+            <button type="submit" class="btn-primary w-full">Тохиргоо хадгалах</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- === MODAL 1: НЭВТРЭХ & БҮРТГҮҮЛЭХ (ХЭРЭГЛЭГЧ / АДМИН ТУСДАА) === -->
+  <div id="auth-modal" class="modal hidden">
+    <div class="modal-content">
+      <span class="close-btn" onclick="closeModal('auth-modal')">&times;</span>
+      
+      <div class="auth-switcher">
+        <button id="tab-user-auth" class="auth-tab active" onclick="switchAuthRole('user')">👤 Хэрэглэгч</button>
+        <button id="tab-admin-auth" class="auth-tab" onclick="switchAuthRole('admin')">🔐 Админ нэвтрэх</button>
+      </div>
+
+      <!-- Хэрэглэгчийн нэвтрэх / бүртгүүлэх -->
+      <div id="user-auth-box">
+        <h3 id="user-auth-title">Хэрэглэгч нэвтрэх</h3>
+        <form onsubmit="handleUserAuth(event)">
+          <div class="form-group" id="reg-name-group" style="display:none;">
+            <label>Таны нэр</label>
+            <input type="text" id="auth-name" placeholder="Нэрээ оруулна уу" />
+          </div>
+          <div class="form-group">
+            <label>Утасны дугаар</label>
+            <input type="tel" id="auth-phone" required placeholder="88112233" />
+          </div>
+          <div class="form-group">
+            <label>Нууц үг</label>
+            <input type="password" id="auth-pass" required placeholder="••••••" />
+          </div>
+          <div class="form-group" id="reg-addr-group" style="display:none;">
+            <label>Гэрийн хаяг</label>
+            <input type="text" id="auth-address" placeholder="Дүүрэг, хороо, байр..." />
+          </div>
+          <button type="submit" class="btn-primary w-full" id="user-auth-submit">Нэвтрэх</button>
+        </form>
+        <p class="auth-toggle-text">
+          <span id="auth-switch-msg">Бүртгэлгүй юу?</span>
+          <a href="#" onclick="toggleRegisterMode(event)" id="auth-switch-link">Шинээр бүртгүүлэх</a>
+        </p>
+      </div>
+
+      <!-- Админ тусдаа нэвтрэх -->
+      <div id="admin-auth-box" class="hidden">
+        <h3>🔐 Админ удирдлага руу нэвтрэх</h3>
+        <p class="muted-text" style="font-size:13px; margin-bottom:12px;">Анхны нэвтрэх нэр: <b>****</b> / Нууц үг: <b>****</b></p>
+        <form onsubmit="handleAdminLogin(event)">
+          <div class="form-group">
+            <label>Админ нэр</label>
+            <input type="text" id="admin-user" required placeholder="admin" />
+          </div>
+          <div class="form-group">
+            <label>Нууц үг</label>
+            <input type="password" id="admin-pass" required placeholder="••••••" />
+          </div>
+          <button type="submit" class="btn-primary w-full">Админаар нэвтрэх</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- === MODAL 2: САГС & ТӨЛБӨР ТӨЛӨХ (QPAY / ДАНС) === -->
+  <div id="cart-modal" class="modal hidden">
+    <div class="modal-content modal-lg">
+      <span class="close-btn" onclick="closeModal('cart-modal')">&times;</span>
+      <h3>🛒 Таны сагс ба Захиалга баталгаажуулах</h3>
+
+      <div id="cart-items-container" class="cart-list"></div>
+
+      <div class="cart-summary">
+        <div>Барааны дүн: <strong id="cart-subtotal">0 ₮</strong></div>
+        <div>Хүргэлт: <strong id="cart-delivery">5,000 ₮</strong> <small>(50,000₮-өөс дээш үнэгүй)</small></div>
+        <div class="total-row">Нийт төлөх: <strong id="cart-total">0 ₮</strong></div>
+      </div>
+
+      <!-- Хүргэлтийн хаяг ба Төлбөрийн хэлбэр -->
+      <div id="checkout-form-box" class="checkout-box">
+        <h4>📍 Хүргүүлэх хаяг & Төлбөрийн хэлбэр</h4>
+        <div class="form-row">
+          <input type="text" id="chk-name" placeholder="Хүлээн авагчийн нэр" required />
+          <input type="tel" id="chk-phone" placeholder="Утасны дугаар" required />
+        </div>
+        <input type="text" id="chk-address" placeholder="Дэлгэрэнгүй гэрийн хаяг..." class="w-full mt-2" required />
+
+        <!-- Төлбөрийн сонголт -->
+        <div class="payment-methods">
+          <label class="pay-option">
+            <input type="radio" name="payMethod" value="QPay" checked onchange="togglePaymentInfo()" />
+            <span>📱 QPay-ээр төлөх</span>
+          </label>
+          <label class="pay-option">
+            <input type="radio" name="payMethod" value="Дансаар" onchange="togglePaymentInfo()" />
+            <span>🏦 Банкны дансаар шилжүүлэх</span>
+          </label>
+        </div>
+
+        <!-- QPay хэсэг -->
+        <div id="qpay-box" class="pay-details-box">
+          <p>Доорх QPay QR кодыг банкны апп-аараа уншуулж төлнө үү:</p>
+          <img id="display-qpay-img" src="" alt="QPay QR" class="qpay-qr-img" />
+          <p class="small-note">Гүйлгээний утга дээр <b>Утасны дугаараа</b> бичнэ үү.</p>
+        </div>
+
+        <!-- Дансаар шилжүүлэх хэсэг -->
+        <div id="bank-box" class="pay-details-box hidden">
+          <p>Банк: <strong id="display-bank-name"></strong></p>
+          <p>Дансны дугаар: <strong id="display-bank-acc" class="copy-text"></strong></p>
+          <p>Хүлээн авагч: <strong id="display-bank-owner"></strong></p>
+          <p class="small-note">Гүйлгээний утга дээр <b>Утасны дугаараа</b> заавал бичнэ үү.</p>
+        </div>
+
+        <button class="btn-primary w-full mt-3" onclick="submitOrder()">✅ Төлбөр төлсөн, Захиалга илгээх</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- === MODAL 3: БАРААНЫ ДЭЛГЭРЭНГҮЙ ТАНИЛЦУУЛГА === -->
+  <div id="product-detail-modal" class="modal hidden">
+    <div class="modal-content">
+      <span class="close-btn" onclick="closeModal('product-detail-modal')">&times;</span>
+      <img id="detail-img" src="" alt="" class="detail-img" />
+      <span id="detail-store-badge" class="pill-blue"></span>
+      <h3 id="detail-name" style="margin-top:10px;"></h3>
+      <p id="detail-price" class="detail-price"></p>
+      <p id="detail-stock" class="muted-text"></p>
+      <p id="detail-desc" class="detail-desc"></p>
+      <button id="detail-add-btn" class="btn-primary w-full mt-3">🛒 Сагсанд нэмэх</button>
+    </div>
+  </div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="./src/firebase-config.js"></script>
+<script src="./src/data.js"></script>
+<script src="./src/app.js"></script>
+</body>
+</html>
